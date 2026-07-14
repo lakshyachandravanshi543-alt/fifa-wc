@@ -1,0 +1,290 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ─── CSS Custom Properties ─────────────────────────────────────────────────── */
+:root {
+  --color-brand: #6366f1;
+  --color-brand-dark: #4f46e5;
+  --color-gold: #f59e0b;
+  --color-surface-900: #0f172a;
+  --color-surface-800: #1e293b;
+  --color-surface-850: #162032;
+  --scrollbar-color: #334155;
+  --scrollbar-track: #0f172a;
+}
+
+/* ─── Base Resets ────────────────────────────────────────────────────────────── */
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  @apply bg-surface-950 text-slate-100 font-sans;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ─── Custom Scrollbar ───────────────────────────────────────────────────────── */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: var(--scrollbar-track);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-color);
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #475569;
+}
+
+/* ─── Focus Rings (WCAG 2.1 AA) ─────────────────────────────────────────────── */
+:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+/* ─── Glass Morphism Utility ─────────────────────────────────────────────────── */
+@layer components {
+  .glass {
+    @apply bg-white/5 backdrop-blur-md border border-white/10;
+  }
+
+  .glass-dark {
+    @apply bg-black/30 backdrop-blur-lg border border-white/5;
+  }
+
+  .card {
+    @apply glass rounded-2xl p-4;
+  }
+
+  .card-hover {
+    @apply card transition-all duration-300 hover:bg-white/10 hover:border-white/20 hover:shadow-lg hover:shadow-brand-500/10;
+  }
+
+  /* ─── Congestion Color Utilities ─────────────────────────────────────────── */
+  .congestion-clear {
+    @apply text-emerald-400 bg-emerald-500/10 border-emerald-500/30;
+  }
+  .congestion-moderate {
+    @apply text-amber-400 bg-amber-500/10 border-amber-500/30;
+  }
+  .congestion-heavy {
+    @apply text-orange-400 bg-orange-500/10 border-orange-500/30;
+  }
+  .congestion-critical {
+    @apply text-red-400 bg-red-500/10 border-red-500/30;
+  }
+
+  /* ─── Severity Badges ────────────────────────────────────────────────────── */
+  .severity-low {
+    @apply text-sky-400 bg-sky-500/10 border border-sky-500/30 rounded-full px-2 py-0.5 text-xs font-medium;
+  }
+  .severity-medium {
+    @apply text-amber-400 bg-amber-500/10 border border-amber-500/30 rounded-full px-2 py-0.5 text-xs font-medium;
+  }
+  .severity-high {
+    @apply text-orange-400 bg-orange-500/10 border border-orange-500/30 rounded-full px-2 py-0.5 text-xs font-medium;
+  }
+  .severity-critical {
+    @apply text-red-400 bg-red-500/10 border border-red-500/30 rounded-full px-2 py-0.5 text-xs font-medium animate-pulse;
+  }
+
+  /* ─── Button Variants ────────────────────────────────────────────────────── */
+  .btn-primary {
+    @apply inline-flex items-center gap-2 px-4 py-2 bg-brand-600 hover:bg-brand-500 text-white font-medium rounded-xl transition-all duration-200 focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 focus-visible:ring-offset-surface-900 disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+
+  .btn-ghost {
+    @apply inline-flex items-center gap-2 px-4 py-2 text-slate-300 hover:text-white hover:bg-white/10 rounded-xl transition-all duration-200 focus-visible:ring-2 focus-visible:ring-brand-500;
+  }
+
+  .btn-danger {
+    @apply inline-flex items-center gap-2 px-4 py-2 bg-red-600/80 hover:bg-red-600 text-white font-medium rounded-xl transition-all duration-200;
+  }
+
+  /* ─── Input Fields ───────────────────────────────────────────────────────── */
+  .input-field {
+    @apply w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-slate-100 placeholder-slate-500 focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 transition-colors duration-200;
+  }
+
+  .select-field {
+    @apply input-field appearance-none cursor-pointer;
+  }
+
+  /* ─── Progress Bar ───────────────────────────────────────────────────────── */
+  .progress-bar-track {
+    @apply h-2 bg-white/10 rounded-full overflow-hidden;
+  }
+
+  /* ─── Nav Item ───────────────────────────────────────────────────────────── */
+  .nav-item {
+    @apply flex items-center gap-3 px-4 py-3 rounded-xl text-slate-400 hover:text-white hover:bg-white/10 transition-all duration-200 cursor-pointer font-medium text-sm;
+  }
+
+  .nav-item-active {
+    @apply flex items-center gap-3 px-4 py-3 rounded-xl text-white bg-brand-600/30 border border-brand-500/30 font-medium text-sm;
+  }
+
+  /* ─── Alert Types ────────────────────────────────────────────────────────── */
+  .alert-info {
+    @apply border-l-4 border-blue-500 bg-blue-500/10 text-blue-200;
+  }
+  .alert-warning {
+    @apply border-l-4 border-amber-500 bg-amber-500/10 text-amber-200;
+  }
+  .alert-danger {
+    @apply border-l-4 border-red-500 bg-red-500/10 text-red-200;
+  }
+  .alert-success {
+    @apply border-l-4 border-emerald-500 bg-emerald-500/10 text-emerald-200;
+  }
+
+  /* ─── Stat Card ──────────────────────────────────────────────────────────── */
+  .stat-card {
+    @apply card flex flex-col gap-1 min-w-0;
+  }
+
+  /* ─── Transport Type Badges ──────────────────────────────────────────────── */
+  .transport-metro {
+    @apply text-blue-400 bg-blue-500/15 border border-blue-500/30;
+  }
+  .transport-bus {
+    @apply text-green-400 bg-green-500/15 border border-green-500/30;
+  }
+  .transport-shuttle {
+    @apply text-purple-400 bg-purple-500/15 border border-purple-500/30;
+  }
+  .transport-tram {
+    @apply text-orange-400 bg-orange-500/15 border border-orange-500/30;
+  }
+}
+
+/* ─── RTL Support ────────────────────────────────────────────────────────────── */
+[dir="rtl"] .nav-item,
+[dir="rtl"] .nav-item-active {
+  flex-direction: row-reverse;
+}
+
+[dir="rtl"] .alert-info,
+[dir="rtl"] .alert-warning,
+[dir="rtl"] .alert-danger,
+[dir="rtl"] .alert-success {
+  border-left: none;
+  border-right-width: 4px;
+}
+
+/* ─── Markdown Prose ─────────────────────────────────────────────────────────── */
+.ai-prose h2 {
+  @apply text-lg font-semibold text-white mb-3 mt-0;
+}
+.ai-prose p {
+  @apply text-slate-300 leading-relaxed mb-3;
+}
+.ai-prose ul {
+  @apply list-disc list-inside text-slate-300 space-y-1 mb-3;
+}
+.ai-prose strong {
+  @apply text-white font-semibold;
+}
+.ai-prose blockquote {
+  @apply border-l-4 border-brand-500 pl-4 italic text-slate-400 my-3;
+}
+.ai-prose hr {
+  @apply border-white/10 my-4;
+}
+.ai-prose a {
+  @apply text-brand-400 hover:text-brand-300 underline;
+}
+
+/* ─── Map SVG Styles ─────────────────────────────────────────────────────────── */
+.stadium-sector {
+  transition: opacity 0.2s, filter 0.2s;
+  cursor: pointer;
+}
+.stadium-sector:hover {
+  filter: brightness(1.3);
+  opacity: 1 !important;
+}
+.stadium-sector.highlighted {
+  filter: brightness(1.5) drop-shadow(0 0 8px currentColor);
+  stroke-width: 2;
+}
+
+.gate-marker {
+  transition: transform 0.2s, filter 0.2s;
+  cursor: pointer;
+}
+.gate-marker:hover {
+  transform: scale(1.3);
+  filter: brightness(1.4);
+}
+.gate-marker.highlighted {
+  animation: gatePulse 1.5s ease-in-out infinite;
+}
+
+@keyframes gatePulse {
+  0%, 100% { transform: scale(1); filter: brightness(1.5) drop-shadow(0 0 6px #ef4444); }
+  50% { transform: scale(1.3); filter: brightness(2) drop-shadow(0 0 12px #ef4444); }
+}
+
+/* ─── Chart Bar Styles ───────────────────────────────────────────────────────── */
+.chart-bar {
+  transition: height 0.6s ease-out, background-color 0.3s;
+}
+
+/* ─── Loading Shimmer ────────────────────────────────────────────────────────── */
+.shimmer {
+  background: linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.04) 50%, transparent 100%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite;
+}
+
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+/* ─── Color-blind Friendly Patterns ─────────────────────────────────────────── */
+.pattern-clear {
+  background-image: none;
+}
+.pattern-moderate {
+  background-image: repeating-linear-gradient(
+    45deg,
+    transparent,
+    transparent 4px,
+    rgba(245, 158, 11, 0.15) 4px,
+    rgba(245, 158, 11, 0.15) 8px
+  );
+}
+.pattern-heavy {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    transparent,
+    transparent 3px,
+    rgba(249, 115, 22, 0.2) 3px,
+    rgba(249, 115, 22, 0.2) 6px
+  );
+}
+.pattern-critical {
+  background-image: repeating-linear-gradient(
+    90deg,
+    transparent,
+    transparent 3px,
+    rgba(239, 68, 68, 0.25) 3px,
+    rgba(239, 68, 68, 0.25) 6px
+  );
+}

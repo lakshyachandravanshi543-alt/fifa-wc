@@ -1,0 +1,49 @@
+# =============================================================================
+# .dockerignore – Exclude files from Docker build context
+# Keeps the image lean and the build fast
+# =============================================================================
+
+# Node modules (installed fresh in builder stage)
+node_modules/
+**/node_modules/
+
+# Build output (built fresh inside Docker)
+dist/
+
+# Development / tooling files
+.git/
+.gitignore
+.gitattributes
+
+# Test files (not needed in production image)
+tests/
+coverage/
+
+# Editor & OS files
+.vscode/
+.idea/
+*.DS_Store
+Thumbs.db
+
+# Local environment files (NEVER ship secrets)
+.env
+.env.local
+.env.*.local
+
+# Logs
+*.log
+npm-debug.log*
+
+# TypeScript cache
+*.tsbuildinfo
+
+# Antigravity / gemini config
+.agents/
+.gemini/
+
+# Docker files themselves (no recursion needed)
+Dockerfile
+.dockerignore
+
+# README and docs (optional – saves a few bytes)
+# README.md
