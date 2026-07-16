@@ -24,6 +24,9 @@ const STAFF_ALLOWED_INTENTS: AIQueryIntent[] = ['crowd_prediction', 'incident', 
 
 /**
  * Returns allowed intents for a given persona.
+ *
+ * @param {UserPersona} persona - The user's active persona ('fan' or 'staff').
+ * @returns {AIQueryIntent[]} An array of allowed intents.
  */
 export function getAllowedIntents(persona: UserPersona): AIQueryIntent[] {
   return persona === 'fan' ? FAN_ALLOWED_INTENTS : STAFF_ALLOWED_INTENTS;
@@ -31,6 +34,11 @@ export function getAllowedIntents(persona: UserPersona): AIQueryIntent[] {
 
 /**
  * Assembles full context payload for RAG engine based on active persona.
+ *
+ * @param {UserPersona} persona - The user's active persona.
+ * @param {SupportedLocale} locale - The user's preferred locale.
+ * @param {string} stadiumId - The active stadium ID.
+ * @returns {{ persona: UserPersona, locale: SupportedLocale, stadiumId: string, preamble: string }} The built context context.
  */
 export function buildQueryContext(
   persona: UserPersona,
@@ -44,6 +52,12 @@ export function buildQueryContext(
 /**
  * Context-aware routing wrapper. Validates persona-intent alignment before
  * forwarding to the RAG engine.
+ *
+ * @param {string} rawQuery - The raw input query from the user.
+ * @param {UserPersona} persona - The user's active persona.
+ * @param {SupportedLocale} locale - The user's preferred locale.
+ * @param {string} stadiumId - The active stadium ID.
+ * @returns {Promise<AIResponse & { contextPreamble: string }>} A promise resolving to the AI response with context.
  */
 export async function routeQuery(
   rawQuery: string,
@@ -67,6 +81,9 @@ export async function routeQuery(
 
 /**
  * Returns suggested quick-action prompts based on active persona and locale.
+ *
+ * @param {UserPersona} persona - The user's active persona.
+ * @returns {string[]} An array of suggested prompt strings.
  */
 export function getSuggestedPrompts(persona: UserPersona): string[] {
   if (persona === 'fan') {

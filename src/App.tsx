@@ -2,22 +2,28 @@
 // FIFA World Cup 2026 – OmniSphere: App Root Component
 // =============================================================================
 
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, Suspense, lazy, useMemo } from 'react';
 import './index.css';
 import { Layout, type NavPage } from './components/layout/Layout';
-import { FanDashboard } from './components/fan/FanDashboard';
-import { StaffDashboard } from './components/staff/StaffDashboard';
-import { StadiumMap } from './components/map/StadiumMap';
-import { AIConsole } from './components/ai/AIConsole';
 import { useAppStore } from './store/useAppStore';
 import { useTranslation } from './hooks';
 import { TRANSPORT_ROUTES, VOLUNTEER_SHIFTS, SHIFT_RECOMMENDATIONS_DATA } from './data/knowledgeBase';
 import { useCountdown } from './hooks';
 import type { TransportRoute } from './types';
+import { Spinner } from './components/common';
 
+const FanDashboard = lazy(() => import('./components/fan/FanDashboard').then(m => ({ default: m.FanDashboard })));
+const StaffDashboard = lazy(() => import('./components/staff/StaffDashboard').then(m => ({ default: m.StaffDashboard })));
+const StadiumMap = lazy(() => import('./components/map/StadiumMap').then(m => ({ default: m.StadiumMap })));
+const AIConsole = lazy(() => import('./components/ai/AIConsole').then(m => ({ default: m.AIConsole })));
 // ─── Transport Page ───────────────────────────────────────────────────────────
 
-const TransportRouteCard: React.FC<{ route: TransportRoute }> = ({ route }) => {
+/**
+ * @component TransportRouteCard
+ * @description Displays a single transport route with live countdown
+ * @param {{ route: TransportRoute }} props
+ */
+const TransportRouteCard: React.FC<{ route: TransportRoute }> = React.memo(({ route }) => {
   const countdown = useCountdown(route.nextDeparture);
   const typeIcon = route.type === 'metro' ? '🚇' : route.type === 'bus' ? '🚌' : route.type === 'tram' ? '🚊' : '🚐';
   const capColor = route.estimatedCapacity === 'full' ? 'text-red-400' : route.estimatedCapacity === 'filling' ? 'text-amber-400' : 'text-emerald-400';
@@ -47,13 +53,18 @@ const TransportRouteCard: React.FC<{ route: TransportRoute }> = ({ route }) => {
       </div>
     </article>
   );
-};
+});
+TransportRouteCard.displayName = 'TransportRouteCard';
 
-const TransportPage: React.FC = () => {
+/**
+ * @component TransportPage
+ * @description Displays all transport routes with filtering
+ */
+const TransportPage: React.FC = React.memo(() => {
   const { t } = useTranslation();
   const [filter, setFilter] = useState<string>('all');
-  const types = ['all', 'metro', 'bus', 'shuttle', 'tram'];
-  const filtered = filter === 'all' ? TRANSPORT_ROUTES : TRANSPORT_ROUTES.filter((r) => r.type === filter);
+  const types = useMemo(() => ['all', 'metro', 'bus', 'shuttle', 'tram'], []);
+  const filtered = useMemo(() => filter === 'all' ? TRANSPORT_ROUTES : TRANSPORT_ROUTES.filter((r) => r.type === filter), [filter]);
 
   return (
     <section aria-label={t('transport.title')}>
@@ -80,19 +91,24 @@ const TransportPage: React.FC = () => {
       </div>
     </section>
   );
-};
+});
+TransportPage.displayName = 'TransportPage';
 
 // ─── Incidents Page ───────────────────────────────────────────────────────────
 
-const IncidentsPage: React.FC = () => {
+/**
+ * @component IncidentsPage
+ * @description Displays incident list and allows status updates
+ */
+const IncidentsPage: React.FC = React.memo(() => {
   const { t } = useTranslation();
   const incidents = useAppStore((s) => s.incidents);
   const updateStatus = useAppStore((s) => s.updateIncidentStatus);
   const [filter, setFilter] = useState<string>('all');
 
-  const filtered = filter === 'all' ? incidents : incidents.filter((i) =>
+  const filtered = useMemo(() => filter === 'all' ? incidents : incidents.filter((i) =>
     filter === 'active' ? i.status !== 'resolved' : i.status === filter
-  );
+  ), [filter, incidents]);
 
   return (
     <section aria-label={t('incident.title')}>
@@ -143,11 +159,16 @@ const IncidentsPage: React.FC = () => {
       </div>
     </section>
   );
-};
+});
+IncidentsPage.displayName = 'IncidentsPage';
 
 // ─── Shifts Page ──────────────────────────────────────────────────────────────
 
-const ShiftsPage: React.FC = () => {
+/**
+ * @component ShiftsPage
+ * @description Displays volunteer shift recommendations and roster
+ */
+const ShiftsPage: React.FC = React.memo(() => {
   const { t } = useTranslation();
 
   return (
@@ -198,7 +219,8 @@ const ShiftsPage: React.FC = () => {
       </div>
     </section>
   );
-};
+});
+ShiftsPage.displayName = 'ShiftsPage';
 
 // ─── Root App ─────────────────────────────────────────────────────────────────
 
@@ -254,7 +276,9 @@ const App: React.FC = () => {
         Skip to main content
       </a>
       <Layout activePage={activePage} onNavigate={handleNavigate}>
-        {renderPage()}
+        <Suspense fallback={<div className="flex h-full items-center justify-center p-8"><Spinner /></div>}>
+          {renderPage()}
+        </Suspense>
       </Layout>
     </>
   );

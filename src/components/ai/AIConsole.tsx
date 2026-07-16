@@ -4,6 +4,7 @@
 
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import ReactMarkdown from 'react-markdown';
+import DOMPurify from 'dompurify';
 import { useAppStore } from '../../store/useAppStore';
 import { useAIQuery, useTranslation } from '../../hooks';
 import { AlertBanner, Spinner } from '../common';
@@ -49,8 +50,8 @@ const AIMessage: React.FC<AIMessageProps> = ({ response, onActionTarget }) => {
       </div>
 
       {/* Markdown Content */}
-      <div className="ai-prose text-sm">
-        <ReactMarkdown>{response.markdown}</ReactMarkdown>
+      <div className="ai-prose text-sm" aria-live="polite">
+        <ReactMarkdown>{DOMPurify.sanitize(response.markdown)}</ReactMarkdown>
       </div>
 
       {/* Alerts */}

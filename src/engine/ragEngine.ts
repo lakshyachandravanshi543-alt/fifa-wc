@@ -83,6 +83,18 @@ export async function processRAGQuery(
     return buildErrorResponse('Empty or invalid query.');
   }
 
+  const cacheKey = `ragCache_${btoa(encodeURIComponent(`${sanitized}_${persona}_${locale}_${stadiumId}`))}`;
+  try {
+    const cached = sessionStorage.getItem(cacheKey);
+    if (cached) {
+      const parsedCache = JSON.parse(cached) as AIResponse;
+      parsedCache.processingMs = 0; // Mark as cached
+      return parsedCache;
+    }
+  } catch (e) {
+    // Ignore storage errors
+  }
+
   const tokens = tokenizeQuery(sanitized);
   const results = retrieveKBEntries(tokens, persona);
   const sources = results.map((r) => r.entry.title);
@@ -181,7 +193,7 @@ Generate relevant alerts if there is an emergency, congestion, or transport upda
     const processingMs = Math.round(performance.now() - start);
     REQUEST_COUNTER.count++;
 
-    return {
+    const aiResponse: AIResponse = {
       requestId: `req-genai-${REQUEST_COUNTER.count}-${Date.now()}`,
       intent: parsed.intent as AIQueryIntent,
       markdown: parsed.markdown,
@@ -191,6 +203,14 @@ Generate relevant alerts if there is an emergency, congestion, or transport upda
       sources,
       processingMs,
     };
+
+    try {
+      sessionStorage.setItem(cacheKey, JSON.stringify(aiResponse));
+    } catch (e) {
+      // Ignore
+    }
+
+    return aiResponse;
 
   } catch (error) {
     console.error("Gemini AI Error:", error);

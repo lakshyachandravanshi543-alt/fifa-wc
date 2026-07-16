@@ -6,6 +6,9 @@
 /**
  * Sanitizes a raw string input by stripping dangerous HTML/script tags
  * and encoding special characters. Safe for display and RAG engine input.
+ *
+ * @param {string} raw - The raw input string to sanitize.
+ * @returns {string} The sanitized string.
  */
 export function sanitizeInput(raw: string): string {
   if (typeof raw !== 'string') return '';
@@ -32,6 +35,9 @@ export function sanitizeInput(raw: string): string {
 /**
  * Validates that a string is a non-empty, safe search query.
  * Returns validation result and error message.
+ *
+ * @param {string} value - The query string to validate.
+ * @returns {{ valid: boolean; error?: string }} An object containing validation status and optional error message.
  */
 export function validateSearchQuery(value: string): { valid: boolean; error?: string } {
   if (!value || value.trim().length === 0) {
@@ -61,6 +67,9 @@ export function validateSearchQuery(value: string): { valid: boolean; error?: st
 
 /**
  * Validates incident form fields.
+ *
+ * @param {{ location: string; description: string; type: string; severity: string }} data - The incident data to validate.
+ * @returns {{ valid: boolean; errors: Record<string, string> }} Validation result and a dictionary of field-specific errors.
  */
 export function validateIncidentForm(data: {
   location: string;
@@ -88,6 +97,9 @@ export function validateIncidentForm(data: {
 
 /**
  * Formats a date/ISO timestamp as a human-readable relative time string.
+ *
+ * @param {string} isoTimestamp - The ISO date string to format.
+ * @returns {string} A relative time string (e.g., '5m ago' or 'in 10m').
  */
 export function formatRelativeTime(isoTimestamp: string): string {
   const now = Date.now();
@@ -111,6 +123,9 @@ export function formatRelativeTime(isoTimestamp: string): string {
 
 /**
  * Formats a future ISO timestamp as a countdown string.
+ *
+ * @param {string} isoTimestamp - The target ISO date string.
+ * @returns {string} The formatted countdown string.
  */
 export function formatDeparture(isoTimestamp: string): string {
   const now = Date.now();
@@ -129,6 +144,10 @@ export function formatDeparture(isoTimestamp: string): string {
 
 /**
  * Returns a percentage string from numerator/denominator.
+ *
+ * @param {number} current - The current value.
+ * @param {number} total - The total maximum value.
+ * @returns {string} The formatted percentage string (e.g., '75%').
  */
 export function toPercent(current: number, total: number): string {
   if (total === 0) return '0%';
@@ -138,6 +157,9 @@ export function toPercent(current: number, total: number): string {
 /**
  * Generates a cryptographically unique ID using crypto.randomUUID().
  * Falls back to a high-entropy random string if crypto is unavailable.
+ *
+ * @param {string} [prefix='id'] - Optional prefix for the generated ID.
+ * @returns {string} A unique identifier string.
  */
 export function generateId(prefix = 'id'): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
