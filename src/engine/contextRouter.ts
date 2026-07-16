@@ -52,7 +52,7 @@ export async function routeQuery(
   stadiumId: string
 ): Promise<AIResponse & { contextPreamble: string }> {
   const { preamble } = buildQueryContext(persona, locale, stadiumId);
-  const response = await processRAGQuery(rawQuery, persona, locale, stadiumId);
+  const response = await processRAGQuery(rawQuery, persona, locale, stadiumId, preamble);
 
   // Override intent if not allowed for current persona
   const allowedIntents = getAllowedIntents(persona);
