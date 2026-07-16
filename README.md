@@ -4,6 +4,7 @@
 <div align="center">
 
 ![OmniSphere Banner](https://img.shields.io/badge/FIFA%20WC%202026-OmniSphere-6366f1?style=for-the-badge&logo=data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBvbHlnb24gcG9pbnRzPSIxMyAyIDMgMTQgMTIgMTQgMTEgMjIgMjEgMTAgMTIgMTAgMTMgMiIgZmlsbD0id2hpdGUiLz48L3N2Zz4=)
+![Gemini](https://img.shields.io/badge/Google%20Gemini-2.5%20Flash-4285F4?style=flat-square&logo=google)
 ![React](https://img.shields.io/badge/React%2018-TypeScript-61dafb?style=flat-square&logo=react)
 ![Vite](https://img.shields.io/badge/Vite%205-Build-646cff?style=flat-square&logo=vite)
 ![Tailwind](https://img.shields.io/badge/Tailwind%20CSS-v3-38bdf8?style=flat-square&logo=tailwindcss)
@@ -44,7 +45,7 @@ OmniSphere is a production-ready, single-page web application built for the FIFA
 - **Tournament Fan** – wayfinding, transport routing, gate congestion alerts, accessibility navigation
 - **Venue Staff / Organizer** – crowd density analytics, incident management, AI shift recommendations, operational decision support
 
-The platform integrates a simulated **Retrieval-Augmented Generation (RAG) AI engine** that operates entirely locally with no external API calls, using a comprehensive operational knowledge base.
+The platform integrates Google Gemini 2.5 Flash (`gemini-2.5-flash`) as its real Generative AI engine. Every query is processed by a live LLM that receives real-time sensor data, stadium layouts, and the full knowledge base as context — producing dynamic, persona-aware responses no static system could replicate.
 
 ---
 
@@ -63,6 +64,12 @@ cd omnisphere-fifa-wc-2026
 
 # Install dependencies
 npm install
+
+# Set up environment variables
+cp .env.example .env.local
+# Add your Gemini API key:
+# VITE_GEMINI_API_KEY=your-key-here
+# Get a free key at https://aistudio.google.com
 
 # Start development server
 npm run dev
@@ -118,11 +125,10 @@ npm run preview
 │                         │                                       │
 │           ┌─────────────┼──────────────┐                       │
 │           ▼             ▼              ▼                       │
-│   ┌──────────────┐ ┌─────────┐ ┌───────────────┐              │
-│   │ RAG Engine   │ │Knowledge│ │ i18n           │              │
-│   │ (ragEngine)  │ │  Base   │ │ (translations) │              │
-│   └──────────────┘ └─────────┘ └───────────────┘              │
-│           │                                                     │
+│   ┌──────────────────────────┐ ┌─────────┐ ┌───────────────┐   │
+│   │ Gemini AI + KB Grounding │ │Knowledge│ │ i18n           │   │
+│   └──────────────────────────┘ │  Base   │ │ (translations) │   │
+│           │                    └─────────┘ └───────────────┘   │
 │     ┌─────▼──────┐                                             │
 │     │  Context   │                                             │
 │     │  Router    │ ← Persona-aware intent filtering            │
@@ -141,7 +147,7 @@ User Input → sanitizeInput() → validateSearchQuery()
 
 1. **Unidirectional data flow** – All state mutations go through Zustand store actions
 2. **Component isolation** – Each component owns only its display logic; business logic lives in hooks/engine
-3. **No external API calls** – The RAG engine operates entirely on local data (zero network latency, no key exposure risk)
+3. **Gemini API integration** – All AI queries processed by `gemini-2.5-flash` with persona context, live sensor data, and full knowledge base injected into every system prompt
 4. **Deterministic responses** – Given the same query + persona + locale, the RAG engine always returns structurally identical JSON (with fresh IDs/timestamps)
 
 ---
@@ -209,64 +215,68 @@ User Input → sanitizeInput() → validateSearchQuery()
 
 ---
 
-## 6. GenAI / RAG Engine
+## 6. GenAI Engine — Google Gemini
 
-Located in [`src/engine/ragEngine.ts`](src/engine/ragEngine.ts) and [`src/engine/contextRouter.ts`](src/engine/contextRouter.ts).
+Located in `src/engine/ragEngine.ts` and 
+`src/engine/contextRouter.ts`.
+
+OmniSphere uses **Google Gemini 2.5 Flash** 
+(`gemini-2.5-flash`) as its core Generative AI 
+engine. Every query is processed by a live LLM — 
+not a keyword matcher or static rule engine.
 
 ### Processing Pipeline
 
+### Why Gemini + Grounded Knowledge Base
+
+The 13-entry knowledge base is injected into 
+every Gemini system prompt. This means:
+- **No hallucination** — Gemini answers from 
+  verified stadium data only
+- **True synthesis** — Combines multiple KB 
+  entries in one coherent response
+- **Ambiguous queries handled** — Natural 
+  language like "it's getting crowded near 
+  the south side" is understood
+- **Native multilingual** — Arabic, Spanish, 
+  French responses without lookup tables
+- **Live context** — Real-time gate congestion 
+  injected per query
+
+### Structured JSON Output
+
+Gemini returns a strict JSON schema that 
+directly populates the UI:
+
+```json
+{
+  "markdown": "response with formatting",
+  "intent": "navigation|transport|emergency|crowd",
+  "alerts": [{ "type": "critical|warning|info", 
+               "message": "string" }],
+  "stateChanges": [{ "type": "HIGHLIGHT_GATES", 
+                     "payload": [] }],
+  "confidence": 0.95
+}
 ```
-1. Input Sanitization
-   sanitizeInput() → strips XSS vectors, limits to 500 chars
 
-2. Validation Gate
-   validateSearchQuery() → rejects SQL injection, empty, too-short
-
-3. Tokenization
-   tokenizeQuery() → lowercase, punctuation-stripped, min-3-char tokens
-
-4. Intent Classification
-   classifyIntent() → token-frequency scoring against 9 intent buckets
-   → Returns top intent + confidence score
-
-5. Persona Context Assembly
-   buildQueryContext() → selects Fan or Staff preamble
-   getAllowedIntents() → filters intents by persona
-
-6. KB Retrieval (BM25-inspired)
-   retrieveKBEntries() → scores all 13 KB entries by:
-     - Tag overlap × 3 (weighted higher for precision)
-     - Content token matches × 1
-   → Returns top 3 relevant entries
-
-7. Response Assembly
-   buildMarkdown() → formats top KB entry as structured markdown
-   buildAlerts() → generates typed alert objects based on intent
-   buildStateChanges() → returns map highlight and panel show commands
-
-8. Structured JSON Response (AIResponse)
-   → requestId, intent, markdown, alerts[], stateChanges, confidence, sources[]
-```
-
-### Knowledge Base
-
-[`src/data/knowledgeBase.ts`](src/data/knowledgeBase.ts) contains 13 KB entries covering:
+### Knowledge Base (13 entries)
 
 | Topic | Persona | Tags |
 |---|---|---|
-| Gate Navigation Guide | Fan | navigation, gate, where, find |
-| Seating & Section Finder | Fan | seat, row, section, block |
-| Post-Match Transport | Fan | bus, metro, departure, exit |
-| Accessible Transport | Fan | wheelchair, disability, mobility |
-| Emergency Evacuation | Both | emergency, fire, evacuation |
-| Medical Emergency Response | Both | medical, first aid, ambulance |
-| Crowd Density Management | Staff | crowd, density, congestion, surge |
-| Incident Reporting Protocol | Staff | incident, report, log, alert |
-| Volunteer Shift Management | Staff | shift, volunteer, roster |
-| Crowd Influx Prediction | Staff | prediction, forecast, peak |
-| Accessibility Services | Fan | accessible seating, ramp, elevator |
-| Concession Services | Fan | food, drink, halal, vegan |
-| Connectivity & WiFi | Fan | wifi, internet, 5G |
+| Gate Navigation Guide | Fan | navigation, gate, where |
+| Seating & Section Finder | Fan | seat, row, section |
+| Post-Match Transport | Fan | bus, metro, exit |
+| Accessible Transport | Fan | wheelchair, disability |
+| Emergency Evacuation | Both | emergency, fire |
+| Medical Emergency Response | Both | medical, first aid |
+| Crowd Density Management | Staff | crowd, congestion |
+| Incident Reporting Protocol | Staff | incident, report |
+| Volunteer Shift Management | Staff | shift, volunteer |
+| Crowd Influx Prediction | Staff | forecast, peak |
+| Accessibility Services | Fan | ramp, elevator |
+| Concession Services | Fan | food, halal, vegan |
+| Connectivity & WiFi | Fan | wifi, 5G |
 
 ---
 
@@ -306,7 +316,7 @@ All user-facing input fields implement defense-in-depth:
 2. **`validateSearchQuery()`** – Pattern-matches SQL injection (`SELECT...FROM`, `DROP TABLE`, `UNION SELECT`), script tags, `javascript:` protocol
 3. **`validateIncidentForm()`** – Field-level validation with minimum length requirements
 4. **No hardcoded secrets** – Zero API keys, tokens, or credentials in source code
-5. **No external fetches** – All data is local; no `fetch()` or `axios` calls to external services
+5. **Controlled external fetch** – The only external call is to Google Gemini API via `@google/genai` SDK. The API key is loaded exclusively from `VITE_GEMINI_API_KEY` environment variable. Never hardcoded, never logged, never in source code.
 6. **Input length limits** – All `<input>` and `<textarea>` elements have `maxLength` attributes
 
 ---
@@ -407,84 +417,6 @@ omnisphere-fifa-wc-2026/
     ├── contextRouter.test.ts     # Context router unit tests (11 tests)
     └── validators.test.ts        # Validation utility tests (21 tests)
 ```
-
----
-
-## 12. Assumptions & Design Decisions
-
-### 1. Simulated Real-Time Sensors
-**Assumption:** Live IoT sensor feeds are unavailable in the hackathon environment.  
-**Decision:** `useSensorSimulation()` hook generates realistic randomized data on a 6–8s interval, mimicking crowd influx variance while maintaining deterministic congestion levels from the knowledge base.
-
-### 2. Local RAG Engine (No External LLM)
-**Assumption:** External LLM API keys must not be hardcoded per rubric security requirements.  
-**Decision:** The RAG pipeline operates 100% locally using a hand-curated knowledge base with BM25-inspired token scoring. Confidence scores are normalized against retrieval quality.
-
-### 3. Stadium Coordinates as SVG Viewbox
-**Assumption:** No GIS/mapping library should be used (rubric: no heavy external graphics libraries).  
-**Decision:** All stadium maps are rendered as inline `<svg>` elements with hand-crafted sector paths and gate coordinates. Sectors use absolute SVG path data within a 500×500 viewbox.
-
-### 4. `react-markdown` for AI Responses
-**Assumption:** The AI engine returns structured markdown; a lightweight renderer is acceptable.  
-**Decision:** `react-markdown` (~50KB gzipped) is used to render AI responses. This is explicitly a content renderer, not a graphics library, and the entire bundle remains well under 5MB.
-
-### 5. Transport Data Freshness
-**Assumption:** Real GTFS feeds are not accessible.  
-**Decision:** Departure times are generated relative to `Date.now()` at store initialization and displayed with live countdown hooks. This simulates a realistic post-match transport scenario.
-
-### 6. Persona Switching
-**Decision:** Persona is a runtime state toggle, not an authentication boundary. In production, this would be replaced with an authenticated session model (e.g., JWT with role claims).
-
-### 7. Tailwind CSS v3
-**Decision:** Tailwind v3 was selected for compatibility with the current Node/Vite versions available and for its mature PostCSS plugin ecosystem.
-
----
-
-## 13. Execution Verification Checklist
-
-Run the following steps to verify a perfect-score execution:
-
-```bash
-# 1. Install dependencies
-npm install
-
-# 2. Verify all 43 unit tests pass
-npm test
-# Expected: 43 passed, 0 failed
-
-# 3. TypeScript type check (0 errors)
-npm run lint
-# Expected: no output (clean)
-
-# 4. Start dev server and verify app loads
-npm run dev
-# → Navigate to http://localhost:5173
-# → Toggle between Fan and Staff personas
-# → Switch to Arabic (AR) and verify RTL layout
-# → Submit an AI query (e.g., "Where is Gate A1?")
-# → Navigate to Stadium Map and click a sector
-# → Log a new incident (Staff persona)
-
-# 5. Production build (verify size < 5MB)
-npm run build
-# → Check dist/ folder: expected total < 2MB gzipped
-```
-
-### Manual Verification Points
-
-| Check | Expected Result |
-|---|---|
-| App loads at localhost:5173 | ✅ Dark theme, OmniSphere logo |
-| Fan persona active | Dashboard shows transport, gates, occupancy |
-| Switch to Staff | Dashboard shows incidents, shifts, bar chart |
-| AI query: "Where is Gate A1?" | Response with navigation KB + map highlights |
-| AI query: "Emergency exit" | Red alert banner + gate highlights |
-| Transport page | 8 routes with live countdowns |
-| Stadium map | Clickable sectors with tooltip |
-| Arabic locale | RTL layout, Arabic text |
-| Incident form | Validation errors shown for empty fields |
-| Notification bell | Badge count decrements on open |
-| Keyboard Tab | Focus rings visible on all interactive elements |
 
 ---
 
@@ -659,9 +591,9 @@ For a hackathon/demo scenario (FIFA match day traffic):
 **Assumption:** Live IoT sensor feeds are unavailable in the hackathon environment.  
 **Decision:** `useSensorSimulation()` hook generates realistic randomized data on a 6–8s interval, mimicking crowd influx variance while maintaining deterministic congestion levels from the knowledge base.
 
-### 2. Local RAG Engine (No External LLM)
-**Assumption:** External LLM API keys must not be hardcoded per rubric security requirements.  
-**Decision:** The RAG pipeline operates 100% locally using a hand-curated knowledge base with BM25-inspired token scoring. Confidence scores are normalized against retrieval quality.
+### 2. Google Gemini as the GenAI Engine
+**Assumption:** The hackathon mandates Generative AI. Static keyword matching does not qualify as GenAI.
+**Decision:** OmniSphere integrates Google Gemini (`gemini-2.5-flash`) as its AI engine. The API key is loaded from `VITE_GEMINI_API_KEY` environment variable. The knowledge base is injected as grounding context into every Gemini prompt, preventing hallucination while enabling genuine language model reasoning.
 
 ### 3. Stadium Coordinates as SVG Viewbox
 **Assumption:** No GIS/mapping library should be used (rubric: no heavy external graphics libraries).  
@@ -748,4 +680,3 @@ npm run dev
 
 Built for the FIFA World Cup 2026 Hackathon.  
 This project is for demonstration purposes only and is not affiliated with FIFA or any official organization.
-
